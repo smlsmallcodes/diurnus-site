@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="DIURNUS — informação operacional para áreas de lazer na hotelaria.">
   <meta name="theme-color" content="#0d1016">
+  <link rel="icon" type="image/svg+xml" href="logo-diurnus.svg">
   <title>DIURNUS — Operação, gestão e integração</title>
 
   <style>
@@ -61,15 +62,7 @@
       backdrop-filter: blur(7px);
     }
     .brand { display: inline-flex; align-items: center; gap: 12px; width: max-content; text-decoration: none; font-weight: 800; letter-spacing: .16em; font-size: .88rem; }
-    .mark {
-      width: 31px; height: 31px; position: relative;
-      border: 1.5px solid transparent; border-radius: 50%;
-      background: linear-gradient(var(--ink), var(--ink)) padding-box,
-                  linear-gradient(120deg, var(--yellow), var(--blue) 72%, #655ad9) border-box;
-    }
-    .mark:before, .mark:after { content: ""; position: absolute; top: 11px; width: 5px; height: 5px; border-radius: 50%; }
-    .mark:before { left: 7px; background: var(--yellow); }
-    .mark:after { right: 7px; background: var(--blue); }
+    .mark { display: block; flex: none; width: 31px; height: 31px; }
     .chapter { font: 600 .72rem/1 monospace; letter-spacing: .15em; text-transform: uppercase; color: #d7dbe2; }
     .header-cta { justify-self: end; text-decoration: none; font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid currentColor; padding: 7px 0; }
 
@@ -211,7 +204,7 @@
 
   <!-- ===== Cabeçalho ===== -->
   <header class="header">
-    <a class="brand" href="#abertura"><span class="mark" aria-hidden="true"></span>DIURNUS</a>
+    <a class="brand" href="#abertura"><img class="mark" src="logo-diurnus.svg" width="31" height="31" alt="">DIURNUS</a>
     <span class="chapter">Capítulo <b>01</b> / 06</span>
     <a class="header-cta" href="mailto:contato@diurnus.com.br?subject=Demonstração%20DIURNUS">Solicitar demonstração</a>
   </header>
