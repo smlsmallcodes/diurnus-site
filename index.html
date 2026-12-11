@@ -1,362 +1,439 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="DIURNUS — informação operacional para áreas de lazer na hotelaria.">
-  <meta name="theme-color" content="#0d1016">
-  <link rel="icon" type="image/svg+xml" href="logo-diurnus.svg">
-  <title>DIURNUS — Operação, gestão e integração</title>
-
-  <style>
-    /* ==========================================================
-       1. TOKENS
-       ========================================================== */
-    :root {
-      color-scheme: dark;
-      --ink: #0d1016;
-      --paper: #f1f0eb;
-      --white: #f7f8fa;
-      --muted: #a9b0bc;
-      --line: rgba(255, 255, 255, .19);
-      --yellow: #f3c85a;
-      --blue: #4d7cfe;
-      --pad: clamp(22px, 4vw, 64px);
-      --header: 72px;
-      --ease: cubic-bezier(.2, .7, .2, 1);
-    }
-
-    /* ==========================================================
-       2. BASE
-       ========================================================== */
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-snap-type: y proximity; background: var(--ink); }
-    body {
-      margin: 0;
-      color: var(--white);
-      background: var(--ink);
-      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.45;
-    }
-    a { color: inherit; }
-    h1, h2, h3, p { margin-top: 0; }
-    h1, h2 { letter-spacing: -.055em; line-height: .93; }
-    h1 { max-width: 980px; margin-bottom: 24px; font-size: clamp(3.6rem, 9.2vw, 8.8rem); font-weight: 750; }
-    h2 { max-width: 940px; margin-bottom: 24px; font-size: clamp(3rem, 7.2vw, 7rem); font-weight: 720; }
-
-    /* Acessibilidade: link "pular para o conteúdo" */
-    .skip { position: fixed; top: -80px; left: 16px; z-index: 99; background: #fff; color: #111; padding: 10px 14px; }
-    .skip:focus { top: 16px; }
-
-    /* ==========================================================
-       3. NAVEGAÇÃO (header, progresso, trilho lateral)
-       ========================================================== */
-    .header {
-      position: fixed; z-index: 40; inset: 0 0 auto;
-      height: var(--header);
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-      padding: 0 var(--pad);
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(180deg, rgba(7, 9, 13, .68), transparent);
-      backdrop-filter: blur(7px);
-    }
-    .brand { display: inline-flex; align-items: center; gap: 12px; width: max-content; text-decoration: none; font-weight: 800; letter-spacing: .16em; font-size: .88rem; }
-    .mark { display: block; flex: none; width: 31px; height: 31px; }
-    .chapter { font: 600 .72rem/1 monospace; letter-spacing: .15em; text-transform: uppercase; color: #d7dbe2; }
-    .header-cta { justify-self: end; text-decoration: none; font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid currentColor; padding: 7px 0; }
-
-    .progress { position: fixed; z-index: 50; left: 0; top: 0; height: 2px; width: 0; background: linear-gradient(90deg, var(--yellow), var(--blue)); transition: width .1s linear; }
-
-    .rail { position: fixed; z-index: 35; right: 18px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
-    .rail a { width: 7px; height: 7px; border: 1px solid rgba(255, 255, 255, .65); border-radius: 50%; text-indent: -9999px; transition: .3s var(--ease); }
-    .rail a.active { height: 28px; border-radius: 99px; background: var(--yellow); border-color: var(--yellow); }
-
-    /* ==========================================================
-       4. SEÇÃO (story) — estrutura comum
-       ========================================================== */
-    .story {
-      position: relative; min-height: 100svh;
-      scroll-snap-align: start; overflow: hidden; isolation: isolate;
-      display: grid; align-items: end;
-      padding: calc(var(--header) + 34px) var(--pad) var(--pad);
-    }
-    .story-media { position: absolute; z-index: -3; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); transition: transform 1.6s var(--ease); }
-    .story.is-active .story-media { transform: scale(1); }
-    .shade { position: absolute; z-index: -2; inset: 0; background: linear-gradient(90deg, rgba(8, 11, 16, .86), rgba(8, 11, 16, .52) 48%, rgba(8, 11, 16, .2)), linear-gradient(0deg, rgba(8, 11, 16, .78), transparent 55%); }
-    .gridline {
-      position: absolute; z-index: -1; inset: 0; pointer-events: none;
-      background-image:
-        linear-gradient(90deg, transparent calc(25% - 1px), rgba(255, 255, 255, .08) 25%, transparent calc(25% + 1px)),
-        linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, .08) 50%, transparent calc(50% + 1px)),
-        linear-gradient(90deg, transparent calc(75% - 1px), rgba(255, 255, 255, .08) 75%, transparent calc(75% + 1px));
-    }
-    .content { width: min(1200px, 100%); margin: 0 auto; display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(14px, 2vw, 30px); }
-    .copy { grid-column: 1 / 9; align-self: end; opacity: .24; transform: translateY(36px); transition: .85s var(--ease); }
-    .story.is-active .copy { opacity: 1; transform: none; }
-
-    /* ==========================================================
-       5. COMPONENTES COMUNS (texto, botões)
-       ========================================================== */
-    .kicker { margin: 0 0 18px; font: 650 .72rem/1.2 monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--yellow); }
-    .lead { max-width: 690px; color: #d7dbe3; font-size: clamp(1.02rem, 1.6vw, 1.3rem); }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-    .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 12px 20px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 99px; text-decoration: none; font-size: .86rem; font-weight: 750; transition: .25s var(--ease); }
-    .button:hover { background: #fff; color: #111; }
-    .primary { background: var(--yellow); border-color: var(--yellow); color: #15120a; }
-    .primary:hover { background: #ffe186; }
-    .scrollcue { position: absolute; right: var(--pad); bottom: var(--pad); writing-mode: vertical-rl; font: 600 .68rem/1 monospace; letter-spacing: .18em; text-transform: uppercase; color: #d4d9e1; }
-    .scrollcue:after { content: ""; display: inline-block; height: 54px; width: 1px; margin-top: 13px; background: linear-gradient(var(--yellow), transparent); }
-
-    /* ==========================================================
-       6. SEÇÕES ESPECÍFICAS
-       ========================================================== */
-
-    /* 02 · Questão (tema claro) */
-    .light { color: #111; background: var(--paper); }
-    .light .gridline {
-      background-image:
-        linear-gradient(90deg, transparent calc(25% - 1px), rgba(0, 0, 0, .08) 25%, transparent calc(25% + 1px)),
-        linear-gradient(90deg, transparent calc(50% - 1px), rgba(0, 0, 0, .08) 50%, transparent calc(50% + 1px)),
-        linear-gradient(90deg, transparent calc(75% - 1px), rgba(0, 0, 0, .08) 75%, transparent calc(75% + 1px));
-    }
-    .light .kicker { color: #735b13; }
-    .light .lead { color: #454950; }
-    .quote { grid-column: 1 / 11; align-self: center; }
-    .quote h2 { max-width: 1100px; }
-    .quote small { display: block; margin-top: 28px; font: 650 .75rem/1.4 monospace; letter-spacing: .12em; text-transform: uppercase; color: #555b65; }
-    .signal { grid-column: 10 / 13; align-self: end; border-top: 1px solid #222; padding-top: 14px; font: 600 .72rem/1.5 monospace; text-transform: uppercase; }
-
-    /* 03 · Fluxo */
-    .flow-copy { grid-column: 1 / 6; align-self: center; }
-    .flow { grid-column: 7 / 13; align-self: center; border-top: 1px solid var(--line); }
-    .flow-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 20px; align-items: center; padding: 21px 0; border-bottom: 1px solid var(--line); }
-    .flow-row span { font: 600 .72rem/1 monospace; color: var(--yellow); }
-    .flow-row strong { font-size: 1.08rem; }
-    .flow-row em { font-style: normal; color: var(--muted); font-size: .86rem; }
-
-    /* 04 · Valor (guarda-sol) */
-    .parasol .shade { background: linear-gradient(90deg, rgba(10, 13, 18, .88), rgba(10, 13, 18, .5) 52%, rgba(10, 13, 18, .15)), linear-gradient(0deg, rgba(10, 13, 18, .72), transparent); }
-    .pillars { grid-column: 1 / 13; align-self: end; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-    .pillar { min-height: 230px; padding: 26px; background: rgba(12, 16, 22, .8); backdrop-filter: blur(12px); }
-    .pillar i { display: block; width: 12px; height: 12px; margin-bottom: 52px; border-radius: 50%; background: var(--yellow); }
-    .pillar:nth-child(2) i { background: var(--blue); }
-    .pillar:nth-child(3) i { background: #fff; }
-    .pillar h3 { margin-bottom: 10px; font-size: clamp(1.4rem, 2.2vw, 2.1rem); letter-spacing: -.035em; }
-    .pillar p { margin-bottom: 0; color: #c9ced7; }
-
-    /* 05 · Segurança */
-    .security-copy { grid-column: 1 / 6; align-self: center; }
-    .security-list { grid-column: 7 / 13; align-self: center; list-style: none; margin: 0; padding: 0; }
-    .security-list li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 21px 0; border-top: 1px solid var(--line); font-size: clamp(1rem, 1.8vw, 1.35rem); }
-    .security-list li:last-child { border-bottom: 1px solid var(--line); }
-    .security-list span { font: 650 .68rem/1.8 monospace; color: var(--yellow); }
-
-    /* 06 · Contato / rodapé */
-    .final { align-items: center; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(77, 124, 254, .18), transparent 35%), var(--ink); }
-    .final .copy { grid-column: 2 / 12; }
-    .final h2, .final .lead { margin-left: auto; margin-right: auto; }
-    .final .actions { justify-content: center; }
-    .legal { position: absolute; left: var(--pad); right: var(--pad); bottom: 22px; display: flex; justify-content: space-between; gap: 20px; font: 600 .65rem/1.3 monospace; color: #7f8793; text-transform: uppercase; }
-
-    /* ==========================================================
-       7. RESPONSIVO
-       ========================================================== */
-    @media (max-width: 850px) {
-      .header { grid-template-columns: 1fr auto; }
-      .chapter, .rail, .signal { display: none; }
-      .copy, .quote, .flow-copy, .flow, .security-copy, .security-list, .final .copy { grid-column: 1 / 13; }
-      .flow, .security-list { margin-top: 36px; }
-      .pillars { grid-template-columns: 1fr; }
-      .pillar { min-height: auto; }
-      .pillar i { margin-bottom: 24px; }
-      .legal { position: static; margin-top: 54px; flex-direction: column; }
-      .final { padding-bottom: 30px; }
-    }
-    @media (max-width: 560px) {
-      :root { --header: 64px; }
-      .header { padding-inline: 18px; }
-      .header-cta { font-size: .68rem; }
-      .story { padding-left: 18px; padding-right: 18px; }
-      .gridline { background-size: 50% 100%; }
-      .actions .button { width: 100%; }
-      .scrollcue { display: none; }
-      .flow-row { grid-template-columns: 36px 1fr; }
-      .flow-row em { display: none; }
-      .legal { font-size: .6rem; }
-    }
-
-    /* ==========================================================
-       8. MOVIMENTO REDUZIDO
-       ========================================================== */
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; scroll-snap-type: none; }
-      .story-media, .copy, .rail a { transition: none !important; }
-      .copy { opacity: 1; transform: none; }
-      .story-media { transform: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Diurnus para Hotelaria. Registro de presença, ocupação e filas nas áreas de lazer do hotel.">
+<title>Diurnus para Hotelaria</title>
+<link rel="icon" href="logo-diurnus.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #101419; --paper: #f4f1e9; --gold: #f0d38b; --line: #ffffff42; --header: 97px; --brand-grad: linear-gradient(90deg, #f0d38b, #7297ee); }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-snap-type: y mandatory; scroll-padding-top: var(--header); }
+  html.snap-proximity { scroll-snap-type: y proximity; }
+  body { margin: 0; background: var(--ink); color: var(--paper); font: 1rem/1.55 Helvetica, Arial, sans-serif; }
+  a { color: inherit; }
+  a:focus-visible { outline: 2px solid #7297ee; outline-offset: 5px; }
+  .wrap { width: min(1280px, calc(100% - clamp(2rem, 8vw, 9rem))); margin-inline: auto; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--ink); border-bottom: 1px solid var(--line); }
+  .bar { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: .85rem; }
+  .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 800; letter-spacing: .14em; text-decoration: none; }
+  .header-action { font-size: clamp(.65rem, 1.6vw, .8rem); font-weight: 750; text-transform: uppercase; text-underline-offset: .45em; padding-block: .7rem; }
+  .screen { min-height: calc(100svh - var(--header)); display: grid; align-content: center; padding-block: clamp(1.2rem, 4svh, 3.5rem); scroll-snap-align: start; scroll-snap-stop: always; }
+  html.snap-proximity .screen { scroll-snap-stop: normal; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(.6rem, 2vw, 1.8rem); align-items: center; }
+  .wide { grid-column: 1 / 11; }
+  .left { grid-column: 1 / 6; min-width: 0; }
+  .right { grid-column: 7 / -1; min-width: 0; }
+  .light { color: var(--ink); background: var(--paper); --line: #10141950; }
+  .deep { background: #18222d; }
+  h1, h2 { font-weight: 750; line-height: .97; letter-spacing: -.058em; margin: 0 0 1.3rem; }
+  h1 { font-size: clamp(2.65rem, 5.5vw, 8.75rem); max-width: 11ch; overflow-wrap: anywhere; }
+  h2 { font-size: clamp(2.1rem, 5.7vw, 6rem); }
+  h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
+  p { margin: 0 0 1rem; max-width: 58ch; }
+  .label { color: var(--gold); font-size: .8rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  .light .label { color: #54472a; }
+  .image { margin: 0; overflow: hidden; }
+  .image { --photo-size: min(66svh, 570px); width: min(100%, var(--photo-size)); justify-self: end; }
+  .image img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+  #abertura .image img { object-position: 50% 65%; }
+  .questions { list-style: none; padding: 0; margin: 0 0 1.3rem; font-size: clamp(1rem, 1.75vw, 1.27rem); }
+  .questions li, .steps article { border-top: 1px solid var(--line); padding-block: .8rem; }
+  .steps p { margin: 0; }
+  .panel { border: 1px solid var(--line); padding: clamp(1rem, 3vw, 2rem); margin: 0; }
+  .panel dl { margin: 0; }
+  .panel dl div { display: flex; justify-content: space-between; gap: .75rem; border-top: 1px solid var(--line); padding-block: .7rem; }
+  dd { margin: 0; font-weight: 750; }
+  figcaption { font-size: .83rem; margin-top: .8rem; }
+  .button { display: inline-block; background: var(--gold); color: var(--ink); padding: .85rem 1.2rem; text-decoration: none; font-weight: 750; }
+  .header-right { display: flex; align-items: center; gap: 1.35rem; }
+  .chapter-counter { color: #bdc2c8; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .story-rail { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .story-rail a { display: grid; align-items: center; min-height: 28px; }
+  .story-rail a::before { content: ""; height: 2px; background: #ffffff38; }
+  .story-rail a[data-read]::before, .story-rail a[aria-current]::before { background: var(--brand-grad); }
+  .lead { font-size: clamp(1.04rem, 1.38vw, 1.2rem); }
+  .reveal-ready .screen:not(.is-visible) .grid { opacity: 0; transform: translateY(14px); }
+  .reveal-ready .screen:focus-within .grid { opacity: 1; transform: none; }
+  .reveal-ready .grid { transition: opacity .65s ease, transform .65s ease; }
+  .panel-head, .demo-controls { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .45rem 1rem; }
+  .panel-tag { color: var(--gold); font-size: .77rem; letter-spacing: .1em; text-transform: uppercase; }
+  #pool-demo .pads {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(110px, 100%), 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0;
+  }
+  #pool-demo .pad { min-width: 0; min-height: 112px; }
+  #pool-demo .pad button {
+    display: grid;
+    place-content: center;
+    grid-template-rows: auto auto auto 1fr;
+    gap: .15rem;
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: .15rem;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  #pool-demo .pad strong { grid-row: 1; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  #pool-demo .pad-unit,
+  #pool-demo .pad-concept { display: block; overflow-wrap: anywhere; font-size: .72rem; line-height: 1.2; }
+  #pool-demo .pad-unit { grid-row: 2; }
+  #pool-demo .pad-concept { grid-row: 3; }
+  #pool-demo .pad-state { grid-row: 4; align-self: end; margin-top: auto; display: block; padding: 6px 4px; font-weight: 750; }
+  #pool-demo .pad[data-state="livre"] button { background: #10b981; color: #101419; }
+  #pool-demo .pad[data-state="ocupado"] button { background: #ef4444; color: #fff; }
+  #pool-demo .pad[data-state="atenção"] button { background: #f59e0b; color: #101419; }
+  #pool-demo .pad button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+  #pool-demo .pad-detail { min-height: 3.3em; margin: .5rem 0 .75rem; font-size: .88rem; }
+  .demo-controls[hidden] { display: none; }
+  .demo-controls button { min-height: 44px; font: inherit; font-size: .82rem; background: transparent; color: inherit; border: 1px solid var(--line); padding: .45rem .65rem; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #7297ee; outline-offset: 3px; }
+  #abertura .left { grid-column: 1 / 7; }
+  #abertura .image { grid-column: 8 / -1; }
+  #ocupacao .panel { padding: clamp(.65rem, 2vw, 1.4rem); }
+  #ocupacao .panel dl { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+  #ocupacao .panel dl div { gap: .5rem; padding-block: .25rem; }
+  #ocupacao .panel figcaption { margin-top: .55rem; }
+  footer { border-top: 1px solid var(--line); padding-block: 1rem; font-size: .83rem; }
+  #contato { grid-template-rows: 1fr auto; align-content: stretch; padding-block: 0; }
+  .contact-content { display: grid; align-content: center; padding-block: 1.5rem; }
+  @media (max-width: 740px) {
+    :root { --header: 101px; }
+    .bar { min-height: 56px; }
+    .chapter-counter { display: none; }
+    .story-rail { width: calc(100% - 16px); gap: 3px; }
+    .story-rail a { min-height: 44px; }
+    .left, .right, .wide { grid-column: 1 / -1; }
+    .screen { padding-block: clamp(1rem, 3svh, 2rem); }
+    .screen .grid { row-gap: .75rem; }
+    .screen h2 { margin-bottom: .6rem; }
+    .screen p { margin-bottom: .55rem; }
+    .image { --photo-size: min(43svh, 430px); justify-self: center; }
+    #origem .image { --photo-size: min(39svh, 430px); }
+    #hospitalidade .image { --photo-size: min(48svh, 430px); }
+  }
+  @media (max-width: 1100px) {
+    #abertura .left, #abertura .image { grid-column: 1 / -1; }
+    #abertura .left { max-width: 48rem; }
+    #abertura .image { justify-self: center; }
+  }
+  @media (max-height: 740px), (orientation: landscape) and (max-height: 540px) {
+    html { scroll-snap-type: y proximity; }
+    .screen { scroll-snap-stop: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html, html.snap-proximity { scroll-behavior: auto; scroll-snap-type: none; }
+    .reveal-ready .grid, .reveal-ready .screen:not(.is-visible) .grid { opacity: 1; transform: none; transition: none; }
+  }
+</style>
 </head>
-
 <body>
-  <a class="skip" href="#main">Ir para o conteúdo</a>
-  <div class="progress" aria-hidden="true"></div>
-
-  <!-- ===== Cabeçalho ===== -->
-  <header class="header">
-    <a class="brand" href="#abertura"><img class="mark" src="logo-diurnus.svg" width="31" height="31" alt="">DIURNUS</a>
-    <span class="chapter">Capítulo <b>01</b> / 06</span>
-    <a class="header-cta" href="mailto:contato@diurnus.com.br?subject=Demonstração%20DIURNUS">Solicitar demonstração</a>
-  </header>
-
-  <!-- ===== Trilho de capítulos ===== -->
-  <nav class="rail" aria-label="Capítulos">
-    <a href="#abertura" class="active">Abertura</a>
-    <a href="#questao">Questão</a>
-    <a href="#fluxo">Fluxo</a>
-    <a href="#valor">Valor</a>
-    <a href="#seguranca">Segurança</a>
-    <a href="#contato">Contato</a>
+<header>
+  <div class="wrap bar">
+    <a href="#abertura" class="brand"><img src="logo-diurnus.svg" width="31" height="31" alt="">DIURNUS</a>
+    <div class="header-right"><span class="chapter-counter" id="chapterCounter">01 / 08</span><a class="header-action" href="mailto:contato@diurnus.com.br?subject=Demonstra%C3%A7%C3%A3o%20Diurnus%20para%20Hotelaria">Agendar conversa</a></div>
+  </div>
+  <nav class="wrap story-rail" aria-label="Capítulos">
+    <a href="#abertura" aria-label="Capítulo 1: Abertura"></a>
+    <a href="#atrito" aria-label="Capítulo 2: A delicadeza do ritmo"></a>
+    <a href="#origem" aria-label="Capítulo 3: A origem"></a>
+    <a href="#fluxo" aria-label="Capítulo 4: Coreografia discreta"></a>
+    <a href="#ocupacao" aria-label="Capítulo 5: Leitura imediata"></a>
+    <a href="#governanca" aria-label="Capítulo 6: Continuidade"></a>
+    <a href="#hospitalidade" aria-label="Capítulo 7: Hospitalidade"></a>
+    <a href="#contato" aria-label="Capítulo 8: Contato"></a>
   </nav>
-
-  <main id="main">
-
-    <!-- 01 · Abertura -->
-    <section class="story is-active" id="abertura" data-chapter="01">
-      <img class="story-media" src="img1.jpeg" alt="Piscina de borda infinita vista na altura da água ao amanhecer">
-      <div class="shade"></div>
-      <div class="gridline"></div>
-      <div class="content">
-        <div class="copy">
-          <p class="kicker">Operação · Gestão · Integração</p>
-          <h1>Informação flui.<br>Hospitalidade permanece.</h1>
-          <p class="lead">O DIURNUS centraliza presença registrada, ocupação de lugares e filas nas áreas de lazer do hotel.</p>
-          <div class="actions">
-            <a class="button primary" href="mailto:contato@diurnus.com.br?subject=Demonstração%20DIURNUS">Solicitar demonstração</a>
-            <a class="button" href="#questao">Conhecer a solução</a>
-          </div>
-        </div>
+</header>
+<main>
+  <section class="screen" id="abertura" aria-labelledby="titulo">
+    <div class="wrap grid">
+      <div class="left">
+        <p class="label">Diurnus para Hotelaria</p>
+        <h1 id="titulo">Tecnologia a serviço da hospitalidade</h1>
+        <p class="lead">Presença, ocupação e filas em uma visão compartilhada pelas equipes do hotel.</p>
       </div>
-      <span class="scrollcue">Role para explorar</span>
-    </section>
-
-    <!-- 02 · Questão -->
-    <section class="story light" id="questao" data-chapter="02">
-      <div class="gridline"></div>
-      <div class="content">
-        <div class="quote copy">
-          <p class="kicker">A questão central</p>
-          <h2>Quanto trabalho a equipe realiza para descobrir uma informação que outro posto já registrou?</h2>
-          <small>Menos ruído operacional · Mais presença no atendimento</small>
-        </div>
-        <aside class="signal">Rádio<br>Ramal<br>Mensagem<br>Deslocamento</aside>
+      <figure class="image right"><img src="oculos.webp" width="724" height="724" alt="Óculos de sol sobre uma espreguiçadeira à beira da piscina" fetchpriority="high"></figure>
+    </div>
+  </section>
+  <section class="screen light" id="atrito" aria-labelledby="atrito-titulo">
+    <div class="wrap grid">
+      <div class="left">
+        <p class="label">A delicadeza do ritmo</p>
+        <h2 id="atrito-titulo">O verdadeiro luxo não interrompe a experiência.</h2>
+        <p class="lead">Quando a equipe precisa confirmar informações entre setores, o ruído aparece antes do cuidado.</p>
       </div>
-    </section>
-
-    <!-- 03 · Fluxo -->
-    <section class="story" id="fluxo" data-chapter="03">
-      <div class="gridline"></div>
-      <div class="content">
-        <div class="flow-copy copy">
-          <p class="kicker">Uma fonte operacional</p>
-          <h2>Da chegada à consulta.</h2>
-          <p class="lead">Um fluxo visual para diferentes postos trabalharem com a mesma informação atualizada.</p>
-        </div>
-        <div class="flow copy">
-          <div class="flow-row"><span>01</span><strong>Registrar</strong><em>Nome e UH</em></div>
-          <div class="flow-row"><span>02</span><strong>Organizar</strong><em>Lugar ou fila</em></div>
-          <div class="flow-row"><span>03</span><strong>Consultar</strong><em>Perfis autorizados</em></div>
-          <div class="flow-row"><span>04</span><strong>Rastrear</strong><em>Histórico operacional</em></div>
-        </div>
+      <ol class="right questions">
+        <li>Onde a equipe registra, com discrição, quem já está na área de lazer?</li>
+        <li>Como a recepção e o concierge acompanham a disponibilidade da piscina?</li>
+        <li>Quantas confirmações ainda exigem rádio, ramal ou deslocamento?</li>
+        <li>Com que serenidade um posto responde durante os horários mais procurados?</li>
+        <li>Quando é preciso rever um atendimento anterior, onde esse registro permanece?</li>
+      </ol>
+    </div>
+  </section>
+  <section class="screen deep" id="origem" aria-labelledby="origem-titulo">
+    <div class="wrap grid">
+      <div class="left">
+        <p class="label">A origem</p>
+        <h2 id="origem-titulo">Nascido da cadência de cada dia.</h2>
+        <p>Do latim <em lang="la">diurnus</em>, “do dia” ou “diário”. O nome reflete a atenção constante de quem sustenta a atmosfera do hotel sem se fazer notar.</p>
+        <p><strong>Diurnus une registro, sintonia e discrição</strong> para que cada setor saiba exatamente o que acontece, no instante em que precisa.</p>
       </div>
-    </section>
-
-    <!-- 04 · Valor -->
-    <section class="story parasol" id="valor" data-chapter="04">
-      <img class="story-media" src="img.jpeg" alt="Guarda-sol visto de baixo junto a uma piscina contemporânea">
-      <div class="shade"></div>
-      <div class="gridline"></div>
-      <div class="content">
-        <div class="pillars copy">
-          <article class="pillar"><i></i><h3>Eficiência</h3><p>Menos consultas repetidas, deslocamentos e duplicidade de registros.</p></article>
-          <article class="pillar"><i></i><h3>Serviço silencioso</h3><p>Menor dependência de rádio e ramal para situações rotineiras.</p></article>
-          <article class="pillar"><i></i><h3>Hospitalidade</h3><p>Mais tempo e atenção disponíveis para o contato humano.</p></article>
-        </div>
+      <figure class="image right"><img src="rooftop.webp" width="800" height="800" alt="Portas parcialmente abertas do elevador revelam um rooftop iluminado" loading="lazy"></figure>
+    </div>
+  </section>
+  <section class="screen light" id="fluxo" aria-labelledby="fluxo-titulo">
+    <div class="wrap grid">
+      <div class="left"><p class="label">Coreografia discreta</p><h2 id="fluxo-titulo">Da chegada à orientação, sem ruído.</h2>
+      <p>O Diurnus para Hotelaria reúne presença, ocupação e listas de espera em uma única leitura compartilhada pelas equipes autorizadas.</p></div>
+      <div class="right steps">
+        <article><h3>Registrar presença</h3><p>A equipe registra a chegada do hóspede à área de lazer.</p></article>
+        <article><h3>Organizar ocupação e fila</h3><p>O posto de atendimento acompanha a disponibilidade e a espera.</p></article>
+        <article><h3>Consultar em outro posto</h3><p>A recepção verifica a situação antes de orientar o próximo hóspede.</p></article>
       </div>
-    </section>
-
-    <!-- 05 · Segurança -->
-    <section class="story" id="seguranca" data-chapter="05">
-      <div class="gridline"></div>
-      <div class="content">
-        <div class="security-copy copy">
-          <p class="kicker">Segurança desde a base</p>
-          <h2>Controle sem excesso.</h2>
-          <p class="lead">Desenvolvido com princípios de minimização, controle de acesso e rastreabilidade.</p>
-        </div>
-        <ul class="security-list copy">
-          <li><span>01</span>Dados limitados à necessidade operacional</li>
-          <li><span>02</span>Perfis e permissões por responsabilidade</li>
-          <li><span>03</span>Histórico e auditoria de operações relevantes</li>
-          <li><span>04</span>Retenção alinhada com cada cliente</li>
-          <li><span>05</span>Rede interna ou hospedagem após validação técnica</li>
-        </ul>
+    </div>
+  </section>
+  <section class="screen" id="ocupacao" aria-labelledby="ocupacao-titulo">
+    <div class="wrap grid">
+      <div class="left">
+        <p class="label">Leitura imediata</p><h2 id="ocupacao-titulo">Como está a piscina neste instante?</h2>
+        <p>Cada equipe pode consultar a informação na visualização que melhor se adapta ao seu trabalho.</p>
       </div>
-    </section>
-
-    <!-- 06 · Contato -->
-    <section class="story final" id="contato" data-chapter="06">
-      <div class="gridline"></div>
-      <div class="content">
-        <div class="copy">
-          <p class="kicker">Demonstração orientada à operação</p>
-          <h2>Veja o fluxo em 15 minutos.</h2>
-          <p class="lead">Uma apresentação com dados fictícios para compreender como a informação circula hoje entre as equipes do hotel.</p>
-          <div class="actions">
-            <a class="button primary" href="mailto:contato@diurnus.com.br?subject=Solicitação%20de%20demonstração%20DIURNUS&body=Olá,%20gostaria%20de%20conhecer%20o%20DIURNUS.">Falar com a DIURNUS</a>
-          </div>
+      <figure class="panel right" id="pool-demo">
+        <div class="panel-head"><h3>Piscina principal</h3><span class="panel-tag">Simulação</span></div>
+        <dl>
+          <div><dt>Vinculados</dt><dd id="pool-used">5 de 12</dd></div>
+          <div><dt>Livres</dt><dd id="pool-free">7</dd></div>
+        </dl>
+        <ol class="pads" aria-label="Espreguiçadeiras da piscina">
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#01</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#02</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#03</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#04</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#05</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#06</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#07</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#08</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#09</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#10</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#11</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#12</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+        </ol>
+        <p class="pad-detail" id="pad-detail" aria-live="polite">Selecione um lugar para ver os detalhes.</p>
+        <div class="demo-controls">
+          <button type="button" id="pool-next">Próximo cenário</button>
+          <button type="button" id="pool-play">Pausar simulação</button>
         </div>
+        <figcaption>Dados fictícios. Atenção indica um lugar ainda vinculado a uma UH.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="screen light" id="governanca" aria-labelledby="historico">
+    <div class="wrap grid">
+      <div class="left"><p class="label">Continuidade e critério</p><h2 id="historico">Memória entre turnos e acesso sob medida.</h2></div>
+      <div class="right steps">
+        <article><h3>Histórico operacional</h3><p>Consulte registros de outros dias quando precisar recuperar uma informação.</p></article>
+        <article><h3>Acesso por responsabilidade</h3><p>Organize perfis e permissões de acordo com a função de cada equipe.</p></article>
       </div>
-      <footer class="legal">
-        <span>DIURNUS Desenvolvimento de Software Customizável Ltda. · CNPJ 69.457.512/0001-88</span>
-        <span>contato@diurnus.com.br · © <b id="year">2026</b></span>
-      </footer>
-    </section>
+    </div>
+  </section>
+  <section class="screen deep" id="hospitalidade" aria-labelledby="hospitalidade-titulo">
+    <div class="wrap grid">
+      <div class="left">
+        <p class="label">O essencial</p><h2 id="hospitalidade-titulo">Mais presença para servir bem.</h2>
+        <p>Quando uma informação já está registrada, o próximo posto pode consultá-la e seguir com o atendimento.</p>
+      </div>
+      <figure class="image right"><img src="cocos.webp" width="800" height="800" alt="Silhuetas de dois cocos cortados com canudos contra o céu do pôr do sol" loading="lazy"></figure>
+    </div>
+  </section>
+  <section class="screen light" id="contato" aria-labelledby="contato-titulo">
+    <div class="contact-content"><div class="wrap grid">
+      <div class="left"><p class="label">Conversa reservada</p><h2 id="contato-titulo">Fale com a Diurnus.</h2></div>
+      <div class="right">
+        <p>A Diurnus desenvolve software para a operação hoteleira. Conheça o Diurnus para Hotelaria em uma demonstração de 15 minutos.</p>
+        <a class="button" href="mailto:contato@diurnus.com.br?subject=Demonstra%C3%A7%C3%A3o%20Diurnus%20para%20Hotelaria">Agendar conversa</a>
+      </div>
+    </div></div>
+    <footer><div class="wrap">Diurnus Desenvolvimento de Software Customizável Ltda. · CNPJ 69.457.512/0001-88</div></footer>
+  </section>
+</main>
+<script>
+  const sections = [...document.querySelectorAll('.screen')];
+  const chapters = [...document.querySelectorAll('.story-rail a')];
+  const counter = document.querySelector('#chapterCounter');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const header = document.querySelector('header');
 
-  </main>
+  function updateSnapMode() {
+    const headerHeight = header.getBoundingClientRect().height;
+    const chapterIsTall = sections.some(section => section.scrollHeight > innerHeight - headerHeight + 1);
+    document.documentElement.classList.toggle('snap-proximity', innerHeight <= 740 || chapterIsTall);
+  }
 
-  <script>
-    const stories  = [...document.querySelectorAll('.story')];
-    const dots     = [...document.querySelectorAll('.rail a')];
-    const chapter  = document.querySelector('.chapter b');
-    const progress = document.querySelector('.progress');
+  function showChapter() {
+    const anchor = innerHeight * .42;
+    let active = 0;
+    sections.forEach((section, index) => {
+      const top = section.getBoundingClientRect().top;
+      if (top <= anchor) active = index;
+      if (top < innerHeight && section.getBoundingClientRect().bottom > 0) {
+        section.classList.add('is-visible');
+      }
+    });
+    chapters.forEach((link, index) => {
+      link.toggleAttribute('data-read', index < active);
+      if (index === active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    counter.textContent = String(active + 1).padStart(2, '0') + ' / 08';
+  }
 
-    // Marca a seção visível: ativa animação, ponto do trilho e número do capítulo
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const index = stories.indexOf(entry.target);
+  updateSnapMode();
+  showChapter();
+  addEventListener('scroll', showChapter, { passive: true });
+  addEventListener('resize', () => {
+    updateSnapMode();
+    showChapter();
+  });
+  addEventListener('load', updateSnapMode);
+  document.documentElement.classList.add('reveal-ready');
 
-        stories.forEach(s => s.classList.remove('is-active'));
-        entry.target.classList.add('is-active');
+  const demo = document.querySelector('#pool-demo');
+  const pads = [...demo.querySelectorAll('.pad')];
+  const used = demo.querySelector('#pool-used');
+  const free = demo.querySelector('#pool-free');
+  const play = demo.querySelector('#pool-play');
+  const scenarios = [
+    {
+      2: { unit: 'UH 410', state: 'Ocupado', concept: 'Serviço silencioso', detail: 'A recepção consulta o registro sem interromper a equipe da piscina pelo rádio.' },
+      4: { unit: 'UH 208', state: 'Atenção', concept: 'Antecipação', detail: 'O concierge verifica a disponibilidade antes de encaminhar alguém à piscina.' },
+      5: { unit: 'UH 512', state: 'Ocupado', concept: 'Empatia', detail: 'A equipe mantém o vínculo e orienta o hóspede com atenção.' },
+      7: { unit: 'UH 306', state: 'Ocupado', concept: 'Cordialidade', detail: 'A equipe confirma o lugar antes de acompanhar o hóspede até a área de lazer.' },
+      10: { unit: 'UH 604', state: 'Ocupado', concept: 'Hospitalidade', detail: 'O posto que recebe o hóspede encontra o registro e dá continuidade ao acolhimento.' }
+    },
+    {
+      1: { unit: 'UH 315', state: 'Ocupado', concept: 'Recepção', detail: 'O posto de recepção confirma o lugar antes de orientar o hóspede.' },
+      2: { unit: 'UH 410', state: 'Atenção', concept: 'Serviço silencioso', detail: 'A equipe mantém o registro sem interromper o atendimento.' },
+      4: { unit: 'UH 208', state: 'Ocupado', concept: 'Antecipação', detail: 'O concierge confirma a disponibilidade antes de encaminhar o hóspede.' },
+      5: { unit: 'UH 512', state: 'Atenção', concept: 'Empatia', detail: 'A equipe verifica o vínculo antes de orientar o hóspede.' },
+      7: { unit: 'UH 306', state: 'Ocupado', concept: 'Cordialidade', detail: 'A equipe acompanha o hóspede com discrição.' },
+      10: { unit: 'UH 604', state: 'Ocupado', concept: 'Hospitalidade', detail: 'O registro permite dar continuidade ao acolhimento.' },
+      11: { unit: 'UH 217', state: 'Ocupado', concept: 'Continuidade', detail: 'O posto consulta o registro para manter o atendimento.' }
+    },
+    {
+      1: { unit: 'UH 315', state: 'Ocupado', concept: 'Recepção', detail: 'O posto confirma o lugar antes de orientar o hóspede.' },
+      2: { unit: 'UH 410', state: 'Ocupado', concept: 'Serviço silencioso', detail: 'A equipe consulta o registro sem interromper a piscina.' },
+      4: { unit: 'UH 208', state: 'Ocupado', concept: 'Antecipação', detail: 'O concierge confirma o lugar antes de encaminhar alguém.' },
+      5: { state: 'Livre', concept: 'Continuidade', detail: 'Após a saída confirmada, o lugar volta a ficar disponível.' },
+      7: { unit: 'UH 306', state: 'Atenção', concept: 'Cordialidade', detail: 'A equipe verifica o lugar antes de acompanhar o hóspede.' },
+      11: { unit: 'UH 217', state: 'Atenção', concept: 'Continuidade', detail: 'O registro permanece disponível para o próximo turno.' }
+    }
+  ];
+  const padDetail = demo.querySelector('#pad-detail');
+  let scenario = 0;
+  let selectedSeat = null;
+  let timer;
 
-        dots.forEach(d => d.classList.remove('active'));
-        dots[index]?.classList.add('active');
+  const seats = pads.map((pad, index) => {
+    const number = pad.querySelector('strong');
+    const state = pad.querySelector('.pad-state');
+    const unit = pad.querySelector('.pad-unit');
+    const concept = pad.querySelector('.pad-concept');
+    const button = pad.querySelector('button');
+    button.addEventListener('click', () => {
+      selectedSeat = index;
+      showPadDetails();
+    });
+    return { pad, number, state, unit, concept, button, assignment: null };
+  });
 
-        chapter.textContent = entry.target.dataset.chapter;
-      });
-    }, { threshold: .55 });
+  function showPadDetails() {
+    seats.forEach(({ button }, index) => {
+      button.setAttribute('aria-pressed', String(index === selectedSeat));
+    });
+    if (selectedSeat === null) {
+      padDetail.textContent = 'Selecione um lugar para ver os detalhes.';
+      return;
+    }
+    const seat = seats[selectedSeat];
+    const assignment = seat.assignment;
+    if (!assignment) {
+      padDetail.textContent = seat.number.textContent + ' · Livre';
+      return;
+    }
+    const details = [seat.number.textContent, assignment.state];
+    if (assignment.unit) details.push(assignment.unit);
+    if (assignment.concept) details.push(assignment.concept);
+    padDetail.textContent = details.join(' · ') + '. ' + assignment.detail;
+  }
 
-    stories.forEach(s => observer.observe(s));
+  function renderScenario() {
+    const assignments = scenarios[scenario];
+    seats.forEach((seat, index) => {
+      const { pad, state: label, unit, concept, button } = seat;
+      const assignment = assignments[index + 1];
+      const state = assignment ? assignment.state : 'Livre';
+      seat.assignment = assignment || null;
+      pad.dataset.state = state.toLowerCase();
+      label.textContent = state;
+      unit.textContent = assignment && assignment.unit ? assignment.unit : '';
+      unit.hidden = !assignment || !assignment.unit;
+      concept.textContent = assignment && assignment.concept ? assignment.concept : '';
+      concept.hidden = !assignment || !assignment.concept;
+      const accessibleParts = [seat.number.textContent, state];
+      if (assignment && assignment.unit) accessibleParts.push(assignment.unit);
+      if (assignment && assignment.concept) accessibleParts.push(assignment.concept);
+      button.setAttribute('aria-label', accessibleParts.join(', '));
+    });
+    const assigned = Object.values(assignments).filter(assignment => assignment.unit).length;
+    used.textContent = assigned + ' de ' + pads.length;
+    free.textContent = String(pads.length - assigned);
+    showPadDetails();
+  }
 
-    // Barra de progresso de leitura
-    addEventListener('scroll', () => {
-      const max = document.documentElement.scrollHeight - innerHeight;
-      progress.style.width = (max ? scrollY / max * 100 : 0) + '%';
-    }, { passive: true });
+  function nextScenario() {
+    scenario = (scenario + 1) % scenarios.length;
+    renderScenario();
+  }
 
-    // Ano no rodapé
-    document.getElementById('year').textContent = new Date().getFullYear();
-  </script>
+  renderScenario();
+
+  function stopSimulation() {
+    clearInterval(timer);
+    timer = undefined;
+    play.textContent = 'Reproduzir simulação';
+  }
+
+  function startSimulation() {
+    if (timer) return;
+    timer = setInterval(nextScenario, 2400);
+    play.textContent = 'Pausar simulação';
+  }
+
+  demo.querySelector('#pool-next').addEventListener('click', nextScenario);
+  play.addEventListener('click', () => {
+    if (timer) stopSimulation();
+    else {
+      nextScenario();
+      startSimulation();
+    }
+  });
+  if (reducedMotion.matches) stopSimulation();
+  else startSimulation();
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) stopSimulation();
+  });
+</script>
 </body>
 </html>
