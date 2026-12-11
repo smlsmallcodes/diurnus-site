@@ -10,6 +10,7 @@
   :root { --ink: #101419; --paper: #f4f1e9; --gold: #f0d38b; --line: #ffffff42; --header: 97px; --brand-grad: linear-gradient(90deg, #f0d38b, #7297ee); }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-snap-type: y mandatory; scroll-padding-top: var(--header); }
+  html.snap-proximity { scroll-snap-type: y proximity; }
   body { margin: 0; background: var(--ink); color: var(--paper); font: 1rem/1.55 Helvetica, Arial, sans-serif; }
   a { color: inherit; }
   a:focus-visible { outline: 2px solid #7297ee; outline-offset: 5px; }
@@ -19,14 +20,15 @@
   .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 800; letter-spacing: .14em; text-decoration: none; }
   .header-action { font-size: clamp(.65rem, 1.6vw, .8rem); font-weight: 750; text-transform: uppercase; text-underline-offset: .45em; padding-block: .7rem; }
   .screen { min-height: calc(100svh - var(--header)); display: grid; align-content: center; padding-block: clamp(1.2rem, 4svh, 3.5rem); scroll-snap-align: start; scroll-snap-stop: always; }
+  html.snap-proximity .screen { scroll-snap-stop: normal; }
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(.6rem, 2vw, 1.8rem); align-items: center; }
   .wide { grid-column: 1 / 11; }
-  .left { grid-column: 1 / 6; }
-  .right { grid-column: 7 / -1; }
+  .left { grid-column: 1 / 6; min-width: 0; }
+  .right { grid-column: 7 / -1; min-width: 0; }
   .light { color: var(--ink); background: var(--paper); --line: #10141950; }
   .deep { background: #18222d; }
   h1, h2 { font-weight: 750; line-height: .97; letter-spacing: -.058em; margin: 0 0 1.3rem; }
-  h1 { font-size: clamp(2.65rem, 8.6vw, 8.75rem); max-width: 11ch; }
+  h1 { font-size: clamp(2.65rem, 5.5vw, 8.75rem); max-width: 11ch; overflow-wrap: anywhere; }
   h2 { font-size: clamp(2.1rem, 5.7vw, 6rem); }
   h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
   p { margin: 0 0 1rem; max-width: 58ch; }
@@ -57,39 +59,48 @@
   .reveal-ready .grid { transition: opacity .65s ease, transform .65s ease; }
   .panel-head, .demo-controls { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .45rem 1rem; }
   .panel-tag { color: var(--gold); font-size: .77rem; letter-spacing: .1em; text-transform: uppercase; }
-  .pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; list-style: none; padding: 0; margin: 1rem 0; }
-  .pad { display: grid; gap: .2rem; padding: .45rem; min-width: 0; border: 1px solid #679583; background: #1d3b31; color: #e5fbef; font-size: .79rem; }
-  .pad[data-occupied="true"] { border-color: #bc8780; background: #4c2a27; color: #fff1ed; }
-  .pad strong { font-variant-numeric: tabular-nums; }
+  #pool-demo .pads {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(110px, 100%), 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0;
+  }
+  #pool-demo .pad { min-width: 0; min-height: 112px; }
+  #pool-demo .pad button {
+    display: grid;
+    place-content: center;
+    grid-template-rows: auto auto auto 1fr;
+    gap: .15rem;
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: .15rem;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  #pool-demo .pad strong { grid-row: 1; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  #pool-demo .pad-unit,
+  #pool-demo .pad-concept { display: block; overflow-wrap: anywhere; font-size: .72rem; line-height: 1.2; }
+  #pool-demo .pad-unit { grid-row: 2; }
+  #pool-demo .pad-concept { grid-row: 3; }
+  #pool-demo .pad-state { grid-row: 4; align-self: end; margin-top: auto; display: block; padding: 6px 4px; font-weight: 750; }
+  #pool-demo .pad[data-state="livre"] button { background: #10b981; color: #101419; }
+  #pool-demo .pad[data-state="ocupado"] button { background: #ef4444; color: #fff; }
+  #pool-demo .pad[data-state="atenção"] button { background: #f59e0b; color: #101419; }
+  #pool-demo .pad button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+  #pool-demo .pad-detail { min-height: 3.3em; margin: .5rem 0 .75rem; font-size: .88rem; }
   .demo-controls[hidden] { display: none; }
   .demo-controls button { min-height: 44px; font: inherit; font-size: .82rem; background: transparent; color: inherit; border: 1px solid var(--line); padding: .45rem .65rem; cursor: pointer; }
   button:focus-visible { outline: 2px solid #7297ee; outline-offset: 3px; }
-  .demo-views { display: flex; gap: .4rem; margin-top: .75rem; }
-  .demo-views button { flex: 1; min-height: 44px; background: transparent; border: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; }
-  .demo-views button[aria-pressed="true"] { color: var(--ink); background: var(--gold); }
-  .pads { position: relative; }
-  .pad { display: flex; flex-direction: column; justify-content: center; min-height: 46px; line-height: 1.2; overflow-wrap: anywhere; }
-  .pad small { font-size: .72rem; }
-  .pad[data-state="atenção"] { background: #4f3a17; border-color: #e0b658; color: #fff2ce; }
-  .pad[data-state="ausente"] { background: #283a58; border-color: #829ed4; color: #eaf0ff; }
-  .pads[data-view="lista"] { display: block; max-height: clamp(9rem, 30svh, 18rem); overflow-y: auto; }
-  .pads[data-view="lista"] .pad {
-    display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: .5rem;
-    margin-bottom: .25rem;
-  }
-  .pads[data-view="lista"] .pad span { grid-column: 3; grid-row: 1; }
-  .pads[data-view="lista"] .pad small { grid-column: 2; grid-row: 1; font-size: inherit; }
-  .pads[data-view="mapa"] { grid-template-columns: repeat(4, minmax(0, 1fr)); background: #35312a; padding: .4rem; }
-  .pads[data-view="mapa"]::before { content: "Piscina"; grid-area: 2 / 2 / 4 / 4; display: grid; place-items: center; color: #e4faff; border: 2px solid #7dbac8; background: repeating-linear-gradient(165deg, #184b5c 0 13px, #20576a 13px 16px); }
-  .pad button { display: grid; place-content: center; gap: .15rem; width: 100%; min-height: 44px; padding: .15rem; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
-  .pads[data-view="mapa"] .pad { padding: 0; }
-  .pads[data-view="mapa"] .pad small { display: none; }
-  .pad button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
-  .map-detail { min-height: 2.75em; font-size: .88rem; margin-block: .5rem .75rem; }
-  .demo-views[hidden], .map-detail[hidden] { display: none; }
+  #abertura .left { grid-column: 1 / 7; }
+  #abertura .image { grid-column: 8 / -1; }
   #ocupacao .panel { padding: clamp(.65rem, 2vw, 1.4rem); }
   #ocupacao .panel dl { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
   #ocupacao .panel dl div { gap: .5rem; padding-block: .25rem; }
@@ -111,15 +122,18 @@
     .image { --photo-size: min(43svh, 430px); justify-self: center; }
     #origem .image { --photo-size: min(39svh, 430px); }
     #hospitalidade .image { --photo-size: min(48svh, 430px); }
-    .pads[data-view="grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .pads[data-view="mapa"] .pad { font-size: .7rem; }
+  }
+  @media (max-width: 1100px) {
+    #abertura .left, #abertura .image { grid-column: 1 / -1; }
+    #abertura .left { max-width: 48rem; }
+    #abertura .image { justify-self: center; }
   }
   @media (max-height: 740px), (orientation: landscape) and (max-height: 540px) {
     html { scroll-snap-type: y proximity; }
     .screen { scroll-snap-stop: normal; }
   }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; scroll-snap-type: none; }
+    html, html.snap-proximity { scroll-behavior: auto; scroll-snap-type: none; }
     .reveal-ready .grid, .reveal-ready .screen:not(.is-visible) .grid { opacity: 1; transform: none; transition: none; }
   }
 </style>
@@ -194,7 +208,7 @@
     <div class="wrap grid">
       <div class="left">
         <p class="label">Leitura imediata</p><h2 id="ocupacao-titulo">Como está a piscina neste instante?</h2>
-        <p>Quem atende pode conferir a disponibilidade antes de encaminhar o hóspede.</p>
+        <p>Cada equipe pode consultar a informação na visualização que melhor se adapta ao seu trabalho.</p>
       </div>
       <figure class="panel right" id="pool-demo">
         <div class="panel-head"><h3>Piscina principal</h3><span class="panel-tag">Simulação</span></div>
@@ -202,31 +216,26 @@
           <div><dt>Vinculados</dt><dd id="pool-used">5 de 12</dd></div>
           <div><dt>Livres</dt><dd id="pool-free">7</dd></div>
         </dl>
-        <div class="demo-views" role="group" aria-label="Visualização da área de lazer" hidden>
-          <button type="button" data-view="lista" aria-pressed="false">Lista</button>
-          <button type="button" data-view="grid" aria-pressed="true">Grid</button>
-          <button type="button" data-view="mapa" aria-pressed="false">Mapa</button>
-        </div>
-        <ol class="pads" data-view="grid" aria-label="Espreguiçadeiras da piscina">
-          <li class="pad" data-occupied="false"><strong>#01</strong><span>Livre</span><small hidden></small></li>
-          <li class="pad" data-occupied="true"><strong>#02</strong><span>Ocupado</span><small hidden></small></li>
-          <li class="pad" data-occupied="false"><strong>#03</strong><span>Livre</span><small hidden></small></li>
-          <li class="pad" data-occupied="true"><strong>#04</strong><span>Ocupado</span><small hidden></small></li>
-          <li class="pad" data-occupied="true"><strong>#05</strong><span>Ocupado</span><small hidden></small></li>
-          <li class="pad" data-occupied="false"><strong>#06</strong><span>Livre</span><small hidden></small></li>
-          <li class="pad" data-occupied="true"><strong>#07</strong><span>Ocupado</span><small hidden></small></li>
-          <li class="pad" data-occupied="false"><strong>#08</strong><span>Livre</span><small hidden></small></li>
-          <li class="pad" data-occupied="false"><strong>#09</strong><span>Livre</span><small hidden></small></li>
-          <li class="pad" data-occupied="true"><strong>#10</strong><span>Ocupado</span><small hidden></small></li>
-          <li class="pad" data-occupied="false"><strong>#11</strong><span>Livre</span><small hidden></small></li>
-          <li class="pad" data-occupied="false"><strong>#12</strong><span>Livre</span><small hidden></small></li>
+        <ol class="pads" aria-label="Espreguiçadeiras da piscina">
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#01</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#02</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#03</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#04</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#05</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#06</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#07</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#08</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#09</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="ocupado"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#10</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Ocupado</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#11</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
+          <li class="pad" data-state="livre"><button type="button" aria-controls="pad-detail" aria-pressed="false"><strong>#12</strong><small class="pad-unit" hidden></small><small class="pad-concept" hidden></small><span class="pad-state">Livre</span></button></li>
         </ol>
-        <p class="map-detail" id="map-detail" aria-live="polite" hidden></p>
-        <div class="demo-controls" hidden>
+        <p class="pad-detail" id="pad-detail" aria-live="polite">Selecione um lugar para ver os detalhes.</p>
+        <div class="demo-controls">
           <button type="button" id="pool-next">Próximo cenário</button>
-          <button type="button" id="pool-play">Reproduzir simulação</button>
+          <button type="button" id="pool-play">Pausar simulação</button>
         </div>
-        <figcaption>Dados fictícios. Atenção e Ausente indicam lugares ainda vinculados a uma UH.</figcaption>
+        <figcaption>Dados fictícios. Atenção indica um lugar ainda vinculado a uma UH.</figcaption>
       </figure>
     </div>
   </section>
@@ -264,6 +273,13 @@
   const chapters = [...document.querySelectorAll('.story-rail a')];
   const counter = document.querySelector('#chapterCounter');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const header = document.querySelector('header');
+
+  function updateSnapMode() {
+    const headerHeight = header.getBoundingClientRect().height;
+    const chapterIsTall = sections.some(section => section.scrollHeight > innerHeight - headerHeight + 1);
+    document.documentElement.classList.toggle('snap-proximity', innerHeight <= 740 || chapterIsTall);
+  }
 
   function showChapter() {
     const anchor = innerHeight * .42;
@@ -283,9 +299,14 @@
     counter.textContent = String(active + 1).padStart(2, '0') + ' / 08';
   }
 
+  updateSnapMode();
   showChapter();
   addEventListener('scroll', showChapter, { passive: true });
-  addEventListener('resize', showChapter);
+  addEventListener('resize', () => {
+    updateSnapMode();
+    showChapter();
+  });
+  addEventListener('load', updateSnapMode);
   document.documentElement.classList.add('reveal-ready');
 
   const demo = document.querySelector('#pool-demo');
@@ -293,70 +314,92 @@
   const used = demo.querySelector('#pool-used');
   const free = demo.querySelector('#pool-free');
   const play = demo.querySelector('#pool-play');
-  const guests = [
-    ['Lia Monteiro', 'UH 410'], ['Caio Nunes', 'UH 208'], ['Nina Costa', 'UH 512'],
-    ['Ravi Lopes', 'UH 306'], ['Maya Neves', 'UH 604'], ['Leo Duarte', 'UH 315'],
-    ['Sara Freitas', 'UH 217']
-  ];
   const scenarios = [
-    {2: [0, 'Ocupado'], 4: [1, 'Atenção'], 5: [2, 'Ocupado'], 7: [3, 'Ausente'], 10: [4, 'Ocupado']},
-    {1: [5, 'Ocupado'], 2: [0, 'Atenção'], 4: [1, 'Ocupado'], 5: [2, 'Ausente'], 7: [3, 'Ocupado'], 10: [4, 'Ocupado'], 11: [6, 'Ocupado']},
-    {1: [5, 'Ausente'], 2: [0, 'Ocupado'], 4: [1, 'Ocupado'], 7: [3, 'Atenção'], 11: [6, 'Ausente']}
+    {
+      2: { unit: 'UH 410', state: 'Ocupado', concept: 'Serviço silencioso', detail: 'A recepção consulta o registro sem interromper a equipe da piscina pelo rádio.' },
+      4: { unit: 'UH 208', state: 'Atenção', concept: 'Antecipação', detail: 'O concierge verifica a disponibilidade antes de encaminhar alguém à piscina.' },
+      5: { unit: 'UH 512', state: 'Ocupado', concept: 'Empatia', detail: 'A equipe mantém o vínculo e orienta o hóspede com atenção.' },
+      7: { unit: 'UH 306', state: 'Ocupado', concept: 'Cordialidade', detail: 'A equipe confirma o lugar antes de acompanhar o hóspede até a área de lazer.' },
+      10: { unit: 'UH 604', state: 'Ocupado', concept: 'Hospitalidade', detail: 'O posto que recebe o hóspede encontra o registro e dá continuidade ao acolhimento.' }
+    },
+    {
+      1: { unit: 'UH 315', state: 'Ocupado', concept: 'Recepção', detail: 'O posto de recepção confirma o lugar antes de orientar o hóspede.' },
+      2: { unit: 'UH 410', state: 'Atenção', concept: 'Serviço silencioso', detail: 'A equipe mantém o registro sem interromper o atendimento.' },
+      4: { unit: 'UH 208', state: 'Ocupado', concept: 'Antecipação', detail: 'O concierge confirma a disponibilidade antes de encaminhar o hóspede.' },
+      5: { unit: 'UH 512', state: 'Atenção', concept: 'Empatia', detail: 'A equipe verifica o vínculo antes de orientar o hóspede.' },
+      7: { unit: 'UH 306', state: 'Ocupado', concept: 'Cordialidade', detail: 'A equipe acompanha o hóspede com discrição.' },
+      10: { unit: 'UH 604', state: 'Ocupado', concept: 'Hospitalidade', detail: 'O registro permite dar continuidade ao acolhimento.' },
+      11: { unit: 'UH 217', state: 'Ocupado', concept: 'Continuidade', detail: 'O posto consulta o registro para manter o atendimento.' }
+    },
+    {
+      1: { unit: 'UH 315', state: 'Ocupado', concept: 'Recepção', detail: 'O posto confirma o lugar antes de orientar o hóspede.' },
+      2: { unit: 'UH 410', state: 'Ocupado', concept: 'Serviço silencioso', detail: 'A equipe consulta o registro sem interromper a piscina.' },
+      4: { unit: 'UH 208', state: 'Ocupado', concept: 'Antecipação', detail: 'O concierge confirma o lugar antes de encaminhar alguém.' },
+      5: { state: 'Livre', concept: 'Continuidade', detail: 'Após a saída confirmada, o lugar volta a ficar disponível.' },
+      7: { unit: 'UH 306', state: 'Atenção', concept: 'Cordialidade', detail: 'A equipe verifica o lugar antes de acompanhar o hóspede.' },
+      11: { unit: 'UH 217', state: 'Atenção', concept: 'Continuidade', detail: 'O registro permanece disponível para o próximo turno.' }
+    }
   ];
-  const viewControls = demo.querySelector('.demo-views');
-  const viewButtons = [...viewControls.querySelectorAll('button')];
-  const seatList = demo.querySelector('.pads');
-  const mapDetail = demo.querySelector('#map-detail');
-  const narrowScreen = matchMedia('(max-width: 740px)');
+  const padDetail = demo.querySelector('#pad-detail');
   let scenario = 0;
   let selectedSeat = null;
-  let choseView = false;
   let timer;
 
   const seats = pads.map((pad, index) => {
     const number = pad.querySelector('strong');
-    const state = pad.querySelector('span');
-    const guest = pad.querySelector('small');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-controls', 'map-detail');
+    const state = pad.querySelector('.pad-state');
+    const unit = pad.querySelector('.pad-unit');
+    const concept = pad.querySelector('.pad-concept');
+    const button = pad.querySelector('button');
     button.addEventListener('click', () => {
       selectedSeat = index;
-      showMapDetails();
+      showPadDetails();
     });
-    return { pad, number, state, guest, button };
+    return { pad, number, state, unit, concept, button, assignment: null };
   });
 
-  function showMapDetails() {
+  function showPadDetails() {
     seats.forEach(({ button }, index) => {
       button.setAttribute('aria-pressed', String(index === selectedSeat));
     });
     if (selectedSeat === null) {
-      mapDetail.textContent = 'Selecione um lugar para ver os detalhes.';
+      padDetail.textContent = 'Selecione um lugar para ver os detalhes.';
       return;
     }
-    const { number, state, guest } = seats[selectedSeat];
-    const details = [number.textContent, state.textContent];
-    if (!guest.hidden) details.push(guest.textContent);
-    mapDetail.textContent = details.join(' · ');
+    const seat = seats[selectedSeat];
+    const assignment = seat.assignment;
+    if (!assignment) {
+      padDetail.textContent = seat.number.textContent + ' · Livre';
+      return;
+    }
+    const details = [seat.number.textContent, assignment.state];
+    if (assignment.unit) details.push(assignment.unit);
+    if (assignment.concept) details.push(assignment.concept);
+    padDetail.textContent = details.join(' · ') + '. ' + assignment.detail;
   }
 
   function renderScenario() {
     const assignments = scenarios[scenario];
-    seats.forEach(({ pad, state: label, guest }, index) => {
+    seats.forEach((seat, index) => {
+      const { pad, state: label, unit, concept, button } = seat;
       const assignment = assignments[index + 1];
-      const state = assignment ? assignment[1] : 'Livre';
-      const [name, unit] = assignment ? guests[assignment[0]] : ['', ''];
+      const state = assignment ? assignment.state : 'Livre';
+      seat.assignment = assignment || null;
       pad.dataset.state = state.toLowerCase();
-      pad.dataset.occupied = String(state === 'Ocupado');
       label.textContent = state;
-      guest.textContent = unit ? name + ' · ' + unit : '';
-      guest.hidden = !unit;
+      unit.textContent = assignment && assignment.unit ? assignment.unit : '';
+      unit.hidden = !assignment || !assignment.unit;
+      concept.textContent = assignment && assignment.concept ? assignment.concept : '';
+      concept.hidden = !assignment || !assignment.concept;
+      const accessibleParts = [seat.number.textContent, state];
+      if (assignment && assignment.unit) accessibleParts.push(assignment.unit);
+      if (assignment && assignment.concept) accessibleParts.push(assignment.concept);
+      button.setAttribute('aria-label', accessibleParts.join(', '));
     });
-    const assigned = Object.keys(assignments).length;
+    const assigned = Object.values(assignments).filter(assignment => assignment.unit).length;
     used.textContent = assigned + ' de ' + pads.length;
     free.textContent = String(pads.length - assigned);
-    if (seatList.dataset.view === 'mapa') showMapDetails();
+    showPadDetails();
   }
 
   function nextScenario() {
@@ -364,39 +407,7 @@
     renderScenario();
   }
 
-  function showView(view) {
-    const isMap = view === 'mapa';
-    seatList.dataset.view = view;
-    seats.forEach(({ pad, number, state, button }) => {
-      if (isMap) {
-        button.append(number, state);
-        pad.prepend(button);
-      } else {
-        pad.prepend(number, state);
-        button.remove();
-      }
-    });
-    viewButtons.forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.view === view));
-    });
-    mapDetail.hidden = !isMap;
-    if (isMap) showMapDetails();
-  }
-
-  function chooseDefaultView() {
-    if (!choseView) showView(narrowScreen.matches ? 'lista' : 'grid');
-  }
-
-  viewButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      choseView = true;
-      showView(button.dataset.view);
-    });
-  });
-  narrowScreen.addEventListener('change', chooseDefaultView);
   renderScenario();
-  chooseDefaultView();
-  viewControls.hidden = false;
 
   function stopSimulation() {
     clearInterval(timer);
@@ -418,10 +429,11 @@
       startSimulation();
     }
   });
+  if (reducedMotion.matches) stopSimulation();
+  else startSimulation();
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) stopSimulation();
   });
-  demo.querySelector('.demo-controls').hidden = false;
 </script>
 </body>
 </html>
